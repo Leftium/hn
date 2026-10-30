@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { HNItem } from '#lib/fetch-hn-item.js';
 	import { domainify, fetchHNItemTree } from '#lib/fetch-hn-item.js';
+	import { mergeAdditive, mergeHydratedItems } from '#lib/merge-hn-items.js';
 	import { fetchHnpwaItem } from '#lib/fetch-hnpwa.js';
 	import {
 		guidelineTooltip,
@@ -1935,30 +1936,6 @@
 		for (const child of node.comments) markFirebaseLoaded(child);
 	}
 
-	function mergeAdditive(freshItem: HNItem, existingItem: HNItem): HNItem {
-		const existingById = new SvelteMap<number, HNItem>();
-
-		function index(node: HNItem) {
-			existingById.set(node.id, node);
-			for (const child of node.comments) index(child);
-		}
-
-		function merge(node: HNItem): HNItem {
-			const existing = existingById.get(node.id);
-			const freshChildIds = new SvelteSet(node.comments.map((comment) => comment.id));
-			const comments = node.comments.map(merge);
-
-			for (const existingComment of existing?.comments ?? []) {
-				if (!freshChildIds.has(existingComment.id)) comments.push(existingComment);
-			}
-
-			return { ...node, comments };
-		}
-
-		index(existingItem);
-		return merge(freshItem);
-	}
-
 	function findComment(root: HNItem, commentId: number): HNItem | null {
 		function walk(comments: HNItem[]): HNItem | null {
 			for (const comment of comments) {
@@ -1970,20 +1947,6 @@
 		}
 
 		return walk(root.comments);
-	}
-
-	function mergeHydratedItems(root: HNItem, hydratedItems: HNItem[]): HNItem {
-		const byId = new SvelteMap(
-			hydratedItems.map((hydratedItem) => [hydratedItem.id, hydratedItem])
-		);
-
-		function mergeNode(node: HNItem): HNItem {
-			const hydrated = byId.get(node.id);
-			if (hydrated) return mergeAdditive({ ...hydrated, level: node.level }, node);
-			return { ...node, comments: node.comments.map(mergeNode) };
-		}
-
-		return { ...root, comments: root.comments.map(mergeNode) };
 	}
 
 	async function loadHydratedBatch(
