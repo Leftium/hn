@@ -20,10 +20,13 @@ export const load: LayoutServerLoad = async ({ cookies, url }) => {
 
 	if (sessionStartCookie) {
 		const sessionStart = parseInt(sessionStartCookie, 10);
-		result.sessionExpires = sessionStart + 20 * 60;
+		if (Number.isFinite(sessionStart) && sessionStart > 0) {
+			result.sessionExpires = sessionStart + 20 * 60;
+		}
 	}
 
-	const total = totalVisits ? parseInt(totalVisits, 10) : 1;
+	const parsedTotal = totalVisits ? parseInt(totalVisits, 10) : 1;
+	const total = Number.isFinite(parsedTotal) && parsedTotal > 0 ? parsedTotal : 1;
 	result.visitData = {
 		total
 	};

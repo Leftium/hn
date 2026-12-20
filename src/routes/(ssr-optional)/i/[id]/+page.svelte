@@ -604,6 +604,7 @@
 	const lodState = new SvelteMap<number, LOD>();
 	// Tracks which entries still reflect automatic policy rather than user action.
 	// These entries may be recomputed when Firebase changes the ranked tree order.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- internal bookkeeping read only inside untrack()
 	const defaultManagedLodIds = new Set<number>();
 
 	function clearLODState(): void {
@@ -1315,6 +1316,7 @@
 			url.searchParams.append(level.toLowerCase(), username);
 		}
 		if (url.href === page.url.href) return;
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- updates only the current route's query parameters
 		void goto(url, { shallow: true, replace: true, state: page.state });
 	}
 
@@ -2380,7 +2382,7 @@
 					{@const hasDescendants = scopeIds(comment.id, 'tree').length > 0}
 					{#if hasDescendants}
 						<s-lod-actions role="group" aria-label="Comment descendant detail">
-							{#each lodScopes as { label, scope }}
+							{#each lodScopes as { label, scope } (scope)}
 								{@const ids = scopeIds(comment.id, scope)}
 								<s-lod-scope class="nc-join" role="group" aria-label={label}>
 									<button
@@ -2402,7 +2404,7 @@
 										{label}
 										{ids.length}
 									</button>
-									{#each lodLevels as target}
+									{#each lodLevels as target (target)}
 										<button
 											type="button"
 											class="lod-row-btn inline secondary"
@@ -2444,24 +2446,32 @@
 						class="lod-btn"
 						class:active={lod === 'L'}
 						aria-label="set LOD to L"
-						onclick={() => toggleLOD(comment.id, 'L')}>L</button
-					><button
+						onclick={() => toggleLOD(comment.id, 'L')}
+					>
+						L
+					</button><button
 						type="button"
 						class="lod-btn"
 						class:active={lod === 'M'}
 						aria-label="set LOD to M"
-						onclick={() => toggleLOD(comment.id, 'M')}>M</button
-					><button
+						onclick={() => toggleLOD(comment.id, 'M')}
+					>
+						M
+					</button><button
 						type="button"
 						class="lod-btn"
 						aria-label="set LOD to S"
-						onclick={() => toggleLOD(comment.id, 'S')}>S</button
-					><button
+						onclick={() => toggleLOD(comment.id, 'S')}
+					>
+						S
+					</button><button
 						type="button"
 						class="lod-btn cycle"
 						aria-label="cycle LOD"
-						onclick={() => toggleLOD(comment.id)}>↻</button
+						onclick={() => toggleLOD(comment.id)}
 					>
+						↻
+					</button>
 				</s-lod-dev>
 			{/if}
 		{/if}
@@ -2526,8 +2536,10 @@
 						setLOD(
 							strip.segments.map((s) => s.id),
 							'L'
-						)}>L</button
-				><button
+						)}
+				>
+					L
+				</button><button
 					type="button"
 					class="lod-btn"
 					aria-label="set all strip members to M"
@@ -2535,20 +2547,26 @@
 						setLOD(
 							strip.segments.map((s) => s.id),
 							'M'
-						)}>M</button
-				><button
+						)}
+				>
+					M
+				</button><button
 					type="button"
 					class="lod-btn active"
 					aria-label="all strip members are S"
-					title="active (all members already S)">S</button
-				><button
+					title="active (all members already S)"
+				>
+					S
+				</button><button
 					type="button"
 					class="lod-btn cycle"
 					aria-label="cycle LOD for all strip members"
 					onclick={() => {
 						for (const s of strip.segments) toggleLOD(s.id);
-					}}>↻</button
+					}}
 				>
+					↻
+				</button>
 			</s-lod-dev>
 		{/if}
 	</d-comment-strip>
@@ -2758,9 +2776,9 @@
 							aria-controls="comment-view-search"
 							onclick={toggleSearch}
 						>
-							<svg viewBox="0 0 16 16" aria-hidden="true"
-								><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3" /></svg
-							>
+							<svg viewBox="0 0 16 16" aria-hidden="true">
+								<circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3" />
+							</svg>
 						</button>
 					{/if}
 					{#if searchExpanded && highlightLaneAvailable && navigationHeaderCompact}
@@ -2776,8 +2794,10 @@
 										style:--scope-color={authorColor(username)}
 										class:active={selectedHighlightSources.has(`author:${username}`)}
 										aria-pressed={selectedHighlightSources.has(`author:${username}`)}
-										onclick={() => toggleHighlightSource(`author:${username}`)}>{username}</button
+										onclick={() => toggleHighlightSource(`author:${username}`)}
 									>
+										{username}
+									</button>
 								{/each}
 								{#if newCommentCount > 0}
 									<button
@@ -2786,18 +2806,20 @@
 										style:--scope-color="#ff6600"
 										class:active={selectedHighlightSources.has('new')}
 										aria-pressed={selectedHighlightSources.has('new')}
-										onclick={() => toggleHighlightSource('new')}>NEW {newCommentCount}</button
+										onclick={() => toggleHighlightSource('new')}
 									>
+										NEW {newCommentCount}
+									</button>
 								{/if}
 							</d-highlight-pills>
 							<d-highlight-controls class:inactive={selectedHighlightSources.size === 0}>
-								<s-navigation-status aria-live="polite"
-									>{formatNavigationStatus(
+								<s-navigation-status aria-live="polite">
+									{formatNavigationStatus(
 										highlightNavigationTargets,
 										activeHighlightNavigationIndex,
 										'highlight'
-									)}</s-navigation-status
-								>
+									)}
+								</s-navigation-status>
 								<button
 									type="button"
 									class="navigator-btn"
@@ -2812,9 +2834,9 @@
 											(key) => (activeHighlightNavigationKey = key),
 											selectedHighlightSources.size === 1 && selectedHighlightSources.has('new')
 										)}
-									><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 10 5-5 5 5" /></svg
-									></button
 								>
+									<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 10 5-5 5 5" /></svg>
+								</button>
 								<button
 									type="button"
 									class="navigator-btn"
@@ -2829,9 +2851,9 @@
 											(key) => (activeHighlightNavigationKey = key),
 											selectedHighlightSources.size === 1 && selectedHighlightSources.has('new')
 										)}
-									><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" /></svg
-									></button
 								>
+									<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" /></svg>
+								</button>
 							</d-highlight-controls>
 						</d-highlight-cluster>
 					{/if}

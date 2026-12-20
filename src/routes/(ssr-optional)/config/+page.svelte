@@ -6,7 +6,7 @@
 
 	let { data } = $props();
 
-	const currentSource = untrack(() => data?.source || 'hckrnews');
+	const currentSource = $derived(data?.source || 'hckrnews');
 	let manualOverride = $state<number | null>(untrack(() => data?.selectedOverride ?? null));
 	let datetimeTimestamp = $state<number | null>(untrack(() => data?.selectedOverride ?? null));
 	let minKarma = $state(untrack(() => data?.minKarma ?? ''));
@@ -66,6 +66,12 @@
 
 	const currentlyUsing = $derived(
 		manualOverride || (uniqueVisits.length > 1 ? uniqueVisits[1] : null)
+	);
+
+	const currentlyUsingText = $derived(
+		currentlyUsing
+			? `${formatVisitTime(currentlyUsing)} (${relativeTimeAbbrev(currentlyUsing)})`
+			: null
 	);
 
 	const defaultDatetime = $derived(
@@ -201,15 +207,18 @@
 		<h2>Unread stories</h2>
 
 		<p class="explanation">
-			Stories newer than {#if currentlyUsing}<span class="timestamp-highlight"
-					>{formatVisitTime(currentlyUsing)} ({relativeTimeAbbrev(currentlyUsing)})</span
-				>{:else}this time{/if} marked as unread.
+			Stories newer than
+			{#if currentlyUsingText}
+				<span class="timestamp-highlight">{currentlyUsingText}</span>
+			{:else}
+				this time
+			{/if}
+			marked as unread.
 		</p>
 
 		<h3>
-			Set unread story date <span class="subheader"
-				>(resets to last visit after session timeout)</span
-			>
+			Set unread story date
+			<span class="subheader">(resets to last visit after session timeout)</span>
 		</h3>
 
 		<label class="custom-time-label">
@@ -220,6 +229,7 @@
 				checked={datetimeTimestamp !== null && !uniqueVisits.includes(datetimeTimestamp)}
 				onchange={() => {
 					const timestamp = Math.floor(new Date(datetimeInput.value).getTime() / 1000);
+					if (!Number.isFinite(timestamp) || timestamp <= 0) return;
 					datetimeTimestamp = timestamp;
 					setManualOverride(timestamp);
 					autoSubmit();
@@ -231,12 +241,13 @@
 				name="custom_datetime"
 				value={defaultDatetime}
 				onchange={() => {
+					const timestamp = Math.floor(new Date(datetimeInput.value).getTime() / 1000);
+					if (!Number.isFinite(timestamp) || timestamp <= 0) return;
 					// Select the radio button when datetime changes
 					const radio = datetimeInput.parentElement?.querySelector(
 						'input[type="radio"]'
 					) as HTMLInputElement;
 					if (radio) radio.checked = true;
-					const timestamp = Math.floor(new Date(datetimeInput.value).getTime() / 1000);
 					datetimeTimestamp = timestamp;
 					setManualOverride(timestamp);
 					autoSubmit();
@@ -280,7 +291,6 @@
 	.header-bar {
 		position: sticky;
 		top: 0;
-		background-color: light-dark(#fff, #000);
 		z-index: 10;
 		display: flex;
 		justify-content: space-between;
